@@ -1,0 +1,25 @@
+name: Update schedule
+on:
+  schedule:
+    - cron: '0 */3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install openpyxl
+      - name: Download the sheet
+        run: curl -fsSL -o sheet.xlsx "https://docs.google.com/spreadsheets/d/1yItltP3PXkb_nIuh94tkjnbQRm86zjOGQ9HuuRLiouk/export?format=xlsx"
+      - run: python build_ics.py sheet.xlsx schedule.ics
+      - name: Commit if changed
+        run: |
+          git config user.name "schedule-bot"
+          git config user.email "schedule-bot@users.noreply.github.com"
+          git add schedule.ics
+          if ! git diff --cached --quiet; then git commit -m "Update schedule" && git push; fi
